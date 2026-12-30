@@ -9,11 +9,18 @@ import { scaleText } from './scale.js';
 
 const filters = {
   q: '',
+  course: 'all',
   favourites: false,
   categories: new Set(),
   tags: new Set(),
   sort: store.pref('sort', 'title'),
 };
+
+function recipeCourse(r) {
+  if (r.course === 'dessert' || r.course === 'meal') return r.course;
+  const cat = (r.category ?? '').toLowerCase();
+  return cat === 'baking' || cat === 'dessert' || cat === 'desserts' || cat === 'sweets' ? 'dessert' : 'meal';
+}
 
 const ticked = new Map();   // recipe id -> Set of "ing:3" / "step:2"
 let wakeLock = null;
@@ -39,7 +46,7 @@ function totalMin(r) {
 
 function haystack(r) {
   return [
-    r.title, r.blurb, r.category, r.method, r.appliance, r.source,
+    r.title, r.blurb, r.category, recipeCourse(r), r.method, r.appliance, r.source,
     ...(r.tags ?? []),
     ...(r.ingredients ?? []).map((i) => i.text),
     ...(r.steps ?? []),
@@ -72,6 +79,7 @@ $('#theme-toggle').addEventListener('click', () => {
 function visibleRecipes() {
   const q = filters.q.trim().toLowerCase();
   let list = allRecipes().filter((r) => {
+    if (filters.course !== 'all' && recipeCourse(r) !== filters.course) return false;
     if (filters.favourites && !store.isFavourite(r.id)) return false;
     if (filters.categories.size && !filters.categories.has(r.category)) return false;
     if (filters.tags.size && ![...filters.tags].every((t) => (r.tags ?? []).includes(t))) return false;
@@ -91,6 +99,32 @@ function visibleRecipes() {
 
 function renderFilters() {
   const recipes = allRecipes();
+  const mealCount = recipes.filter((r) => recipeCourse(r) === 'meal').length;
+  const dessertCount = recipes.filter((r) => recipeCourse(r) === 'dessert').length;
+
+  const courseSwitch = segmented(
+    [
+      { value: 'all', label: 'All', count: recipes.length },
+      { value: 'meal', label: 'Meals', count: mealCount },
+      { value: 'dessert', label: 'Desserts', count: dessertCount },
+    ],
+    filters.course,
+    (v) => {
+      filters.course = v;
+      const inCourse = recipes.filter((r) => v === 'all' || recipeCourse(r) === v);
+      const validCats = new Set(inCourse.map((r) => r.category));
+      for (const c of [...filters.categories]) {
+        if (!validCats.has(c)) filters.categories.delete(c);
+      }
+      const validTags = new Set(inCourse.flatMap((r) => r.tags ?? []));
+      for (const t of [...filters.tags]) {
+        if (!validTags.has(t)) filters.tags.delete(t);
+      }
+      renderLibrary();
+    },
+  );
+  courseSwitch.setAttribute('aria-label', 'Filter by meals or desserts');
+  $('#filter-course').replaceChildren(courseSwitch);
 
   const quick = $('#filter-quick');
   quick.replaceChildren(
@@ -104,10 +138,14 @@ function renderFilters() {
     chip('Under 30 min', filters.tags.has('quick'), () => toggleTag('quick')),
   );
 
-  const categories = [...new Set(recipes.map((r) => r.category))].sort();
+  const courseRecipes = filters.course === 'all'
+    ? recipes
+    : recipes.filter((r) => recipeCourse(r) === filters.course);
+
+  const categories = [...new Set(courseRecipes.map((r) => r.category))].sort();
   $('#filter-category').replaceChildren(
     ...categories.map((c) => {
-      const n = recipes.filter((r) => r.category === c).length;
+      const n = courseRecipes.filter((r) => r.category === c).length;
       return chip(c, filters.categories.has(c), () => {
         filters.categories.has(c) ? filters.categories.delete(c) : filters.categories.add(c);
         renderLibrary();
@@ -116,12 +154,12 @@ function renderFilters() {
   );
 
   const skip = new Set(['instant pot', 'kid friendly', 'easy', 'quick']);
-  const tags = [...new Set(recipes.flatMap((r) => r.tags ?? []))].filter((t) => !skip.has(t)).sort();
+  const tags = [...new Set(courseRecipes.flatMap((r) => r.tags ?? []))].filter((t) => !skip.has(t)).sort();
   $('#filter-tags').replaceChildren(
     ...tags.map((t) => chip(t, filters.tags.has(t), () => toggleTag(t))),
   );
 
-  const active = filters.favourites || filters.categories.size || filters.tags.size || filters.q;
+  const active = filters.course !== 'all' || filters.favourites || filters.categories.size || filters.tags.size || filters.q;
   $('#clear-filters').hidden = !active;
 }
 
@@ -434,7 +472,13 @@ function segmented(options, current, onChange) {
     const b = document.createElement('button');
     b.type = 'button';
     b.dataset.tab = o.value;
-    b.textContent = o.label;
+    b.append(o.label);
+    if (o.count != null) {
+      const c = document.createElement('span');
+      c.className = 'chip-count';
+      c.textContent = o.count;
+      b.append(c);
+    }
     b.setAttribute('aria-selected', String(o.value === current));
     b.addEventListener('click', () => {
       $$('button', wrap).forEach((x) => x.setAttribute('aria-selected', String(x === b)));
@@ -789,6 +833,10 @@ function openRecipeDialog(existing = null) {
     form.append(
       field('Title', input('title', existing?.title ?? '', { required: true })),
       row(
+        field('Type', select('course', existing ? recipeCourse(existing) : 'meal', [
+          ['meal', 'Meal'],
+          ['dessert', 'Dessert'],
+        ])),
         field('Category', input('category', existing?.category ?? '', { list: 'categories' })),
         field('Method / appliance', input('method', existing?.method ?? '', { list: 'methods' })),
       ),
@@ -875,6 +923,7 @@ function readRecipeForm(form, existing) {
     blurb: get('blurb'),
     highlight: get('blurb'),
     category: get('category') || 'Mains',
+    course: get('course') === 'dessert' ? 'dessert' : 'meal',
     method,
     appliance: method,
     tags: get('tags').split(',').map((t) => t.trim().toLowerCase()).filter(Boolean),
@@ -927,6 +976,20 @@ function input(name, value, attrs = {}) {
   i.value = value ?? '';
   Object.entries(attrs).forEach(([k, v]) => i.setAttribute(k === 'list' ? 'list' : k, v));
   return i;
+}
+
+function select(name, value, options) {
+  const s = document.createElement('select');
+  s.name = name;
+  s.id = `f-${name}`;
+  options.forEach(([v, label]) => {
+    const o = document.createElement('option');
+    o.value = v;
+    o.textContent = label;
+    if (v === value) o.selected = true;
+    s.append(o);
+  });
+  return s;
 }
 
 function textarea(name, value, placeholder) {
@@ -1016,6 +1079,7 @@ $('#sort').addEventListener('change', (e) => {
 
 const clearAll = () => {
   filters.q = '';
+  filters.course = 'all';
   filters.favourites = false;
   filters.categories.clear();
   filters.tags.clear();

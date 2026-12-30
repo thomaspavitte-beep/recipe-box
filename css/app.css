@@ -291,10 +291,12 @@ button, input, select, textarea { font: inherit; color: inherit; }
 
 .segmented { display: inline-flex; padding: 3px; gap: 2px; background: var(--paper-2); border: 1px solid var(--rule); border-radius: 999px; }
 .segmented button {
+  display: inline-flex; align-items: center; gap: .35rem;
   padding: .34rem .9rem; border: 0; border-radius: 999px; background: transparent;
   cursor: pointer; font-size: .87rem; color: var(--muted); white-space: nowrap;
 }
 .segmented button[aria-selected="true"] { background: var(--card); color: var(--ink); box-shadow: var(--shadow); font-weight: 500; }
+.filter-row-course { margin-bottom: .15rem; }
 .spacer { flex: 1 1 auto; }
 
 .recipe-body { display: grid; grid-template-columns: minmax(240px, 320px) 1fr; gap: 2.6rem; align-items: start; }
@@ -474,6 +476,7 @@ button, input, select, textarea { font: inherit; color: inherit; }
   /* Keep the filter block short — each row scrolls sideways instead of wrapping. */
   .filter-row { flex-wrap: nowrap; overflow-x: auto; scrollbar-width: none; }
   .filter-row::-webkit-scrollbar { display: none; }
+  .filter-row-course { flex-wrap: wrap; overflow: visible; }
   .filter-row-end { flex-wrap: wrap; overflow: visible; }
 
   /* The grid gets tighter columns on a phone; it still scrolls sideways. */
