@@ -450,10 +450,22 @@ function ingredientsPanel(r, scale) {
   const title = document.createElement('h2');
   title.className = 'panel-title';
   title.textContent = 'Ingredients';
+  wrap.append(title);
 
-  const ul = document.createElement('ul');
-  ul.className = 'ing-list';
+  let ul = null;
   (r.ingredients ?? []).forEach((ing, i) => {
+    if (ing.group) {
+      const h = document.createElement('h3');
+      h.className = 'ing-group';
+      h.textContent = ing.group;
+      wrap.append(h);
+      ul = null;
+    }
+    if (!ul) {
+      ul = document.createElement('ul');
+      ul.className = 'ing-list';
+      wrap.append(ul);
+    }
     const li = document.createElement('li');
     li.textContent = scaleText(ing.text, scale);
     const key = `ing:${i}`;
@@ -463,8 +475,6 @@ function ingredientsPanel(r, scale) {
     });
     ul.append(li);
   });
-
-  wrap.append(title, ul);
 
   if (scale !== 1) {
     const note = document.createElement('p');
