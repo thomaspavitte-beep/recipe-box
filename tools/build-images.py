@@ -34,6 +34,8 @@ MAPPING = {
     'Shortbread Cookies.jpg':   'shortbread-cookies',
     'Pavlova.jpg':              'pavlova-lemon-curd-mango',
     'Baked Cheesecake.jpg':     'baked-cheesecake',
+    'Zucchini Fritters.jpg':    'zucchini-fritters',
+    'Vitamix Hummus.jpg':       'vitamix-hummus',
 }
 
 CARD_WIDTH = 720     # cards render ~300-420 CSS px, so this covers retina

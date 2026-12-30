@@ -420,6 +420,8 @@ export const RECIPES = [
 
   {
     id: 'vitamix-hummus',
+    image: { src: 'vitamix-hummus', ratio: 1.252, tone: '#181713',
+      alt: 'Overhead illustration of swirled hummus topped with olive oil, chickpeas and herbs, alongside bowls of chickpeas and sesame seeds, garlic and halved lemon.' },
     title: 'Vitamix Hummus',
     blurb:
       'Everything into the jug at once and blended smooth in a minute — the sesame seeds become the tahini as it goes.',
@@ -458,6 +460,8 @@ export const RECIPES = [
 
   {
     id: 'zucchini-fritters',
+    image: { src: 'zucchini-fritters', ratio: 1.252, tone: '#1d1c18',
+      alt: 'Overhead illustration of golden zucchini fritters on a plate beside bowls of grated zucchini and herby yoghurt dip, sliced zucchini, lemon wedge and fresh herbs.' },
     title: 'Zucchini Fritters',
     blurb:
       'Herby little patties held together with one egg and a half cup of flour, crisp at the edges and soft in the middle.',
