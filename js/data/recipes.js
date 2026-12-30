@@ -650,6 +650,8 @@ export const RECIPES = [
 
   {
     id: 'baked-cheesecake',
+    image: { src: 'baked-cheesecake', ratio: 1.252, tone: '#1b1a16',
+      alt: 'Overhead illustration of a classic baked cheesecake topped with fresh berries and a cut slice alongside, with sweet biscuits, crushed biscuit crumbs, lemon zest and a bowl of berries.' },
     title: 'Easy Classic Baked Cheesecake',
     blurb:
       'A velvety, crack-free baked cheesecake on a buttery biscuit crust — baked low and cooled slowly in the oven with no water bath needed.',
